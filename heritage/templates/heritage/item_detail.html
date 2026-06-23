@@ -1,0 +1,60 @@
+{% extends 'heritage/base.html' %}
+
+{% block title %}{{ item.name }} · 非遗语料库{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:16px;"><a href="{% url 'heritage:item_list' %}">← 返回语料浏览</a></div>
+
+<div class="card">
+    <h2>{{ item.name }}</h2>
+    <div style="margin:14px 0;">
+        <span class="badge">{{ item.category }}</span>
+        <span class="badge sage">{{ item.get_level_display }}</span>
+        {% if item.region %}<span class="badge clay">{{ item.region }}</span>{% endif %}
+        {% if item.project_code %}<span class="badge">编号 {{ item.project_code }}</span>{% endif %}
+        {% if item.declare_year %}<span class="badge">{{ item.declare_year }} 年</span>{% endif %}
+    </div>
+    {% if item.summary %}<p class="lead" style="font-weight:600;">{{ item.summary }}</p>{% endif %}
+    {% if item.description %}<p style="margin-top:12px;white-space:pre-line;">{{ item.description }}</p>{% endif %}
+
+    {% if item.inheritors.all %}
+    <p class="muted" style="margin-top:14px;">传承人：
+        {% for i in item.inheritors.all %}{{ i.name }}{% if not forloop.last %}、{% endif %}{% endfor %}
+    </p>
+    {% endif %}
+</div>
+
+<h3 class="section-title">多模态资源（{{ item.assets.count }}）</h3>
+{% for asset in item.assets.all %}
+<div class="card">
+    <div class="flex-between">
+        <strong>{{ asset.get_media_type_display }}{% if asset.caption %} · {{ asset.caption }}{% endif %}</strong>
+        <span>
+            <span class="badge">{{ asset.get_license_type_display }}</span>
+            {% if asset.is_trainable %}<span class="badge ok">可训练</span>{% endif %}
+        </span>
+    </div>
+    {% if asset.file %}
+        <div style="margin-top:12px;">
+        {% if asset.media_type == 'image' %}
+            <img class="media-img" src="{{ asset.file.url }}">
+        {% elif asset.media_type == 'audio' %}
+            <audio controls src="{{ asset.file.url }}" style="width:100%;"></audio>
+        {% elif asset.media_type == 'video' %}
+            <video class="media-video" controls src="{{ asset.file.url }}"></video>
+        {% else %}
+            <a href="{{ asset.file.url }}">下载文件</a>
+        {% endif %}
+        </div>
+    {% endif %}
+    {% if asset.transcript %}
+        <p class="muted" style="margin-top:10px;"><strong>转写/描述：</strong>{{ asset.transcript }}</p>
+    {% endif %}
+    <p class="muted" style="margin-top:8px;">
+        来源：{{ asset.source|default:'—' }} · 版权方：{{ asset.copyright_holder|default:'—' }} · 授权：{{ asset.get_consent_status_display }}
+    </p>
+</div>
+{% empty %}
+<div class="card"><span class="muted">暂无资源。</span></div>
+{% endfor %}
+{% endblock %}

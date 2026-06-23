@@ -1,0 +1,42 @@
+{% extends 'heritage/base.html' %}
+
+{% block title %}知识图谱 · 非遗多模态语料库{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>非遗知识图谱</h2>
+    <div class="muted">
+        以非遗条目为中心，关联「类别 / 传承人 / 地区」。
+        共 {{ node_count }} 个节点、{{ link_count }} 条关系。可拖拽节点、滚轮缩放。
+    </div>
+</div>
+
+<div class="card">
+    <div id="graph" style="width:100%;height:660px;"></div>
+</div>
+{% endblock %}
+
+{% block body_extra %}
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<script>
+const graph = {{ graph_json|safe }};
+const chart = echarts.init(document.getElementById('graph'));
+// 莫兰迪柔和蓝调色板：条目 / 类别 / 传承人 / 地区
+const palette = ['#5683ac', '#b18f84', '#84988c', '#79a2c6'];
+chart.setOption({
+    tooltip: {},
+    legend: [{ data: graph.categories.map(c => c.name), top: 10, textStyle: { color: '#8795a4' } }],
+    color: palette,
+    series: [{
+        type: 'graph', layout: 'force', roam: true, draggable: true,
+        label: { show: true, position: 'right', fontSize: 12, color: '#33414f' },
+        force: { repulsion: 200, edgeLength: 95, gravity: 0.08 },
+        lineStyle: { color: '#dbe3ec', curveness: 0.1 },
+        emphasis: { focus: 'adjacency', lineStyle: { width: 3, color: '#a9c6dd' } },
+        categories: graph.categories,
+        data: graph.nodes, links: graph.links
+    }]
+});
+window.addEventListener('resize', () => chart.resize());
+</script>
+{% endblock %}

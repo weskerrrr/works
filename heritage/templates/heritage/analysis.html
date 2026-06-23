@@ -1,0 +1,47 @@
+{% extends 'heritage/base.html' %}
+
+{% block title %}语料分析 · 非遗多模态语料库{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>语料分析</h2>
+    <div class="muted">基于已发布条目的文本（简介 + 详细介绍 + 资源转写），共 {{ text_count }} 段文本。</div>
+</div>
+
+<div class="card">
+    <h3>词频统计 · TOP 50</h3>
+    <div class="freq-cloud">
+        {% for word, freq in word_freq %}
+        <a class="freq-tag" href="?kw={{ word }}" title="查看「{{ word }}」的上下文">
+            {{ word }} <span>{{ freq }}</span>
+        </a>
+        {% empty %}
+        <div class="muted">暂无可分析文本。请先在后台录入并发布条目。</div>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="card">
+    <h3>KWIC 上下文检索</h3>
+    <form method="get" style="display:flex;gap:12px;margin:14px 0;flex-wrap:wrap;">
+        <input type="text" name="kw" value="{{ keyword }}" placeholder="输入关键词，如：剪纸" style="flex:1;min-width:200px;">
+        <button class="btn" type="submit">检索</button>
+    </form>
+    {% if keyword %}
+        {% if kwic_results %}
+        <table class="kwic">
+            {% for r in kwic_results %}
+            <tr>
+                <td class="left">{{ r.left }}</td>
+                <td class="kw">{{ r.keyword }}</td>
+                <td class="right">{{ r.right }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        <div class="muted" style="margin-top:10px;">共 {{ kwic_results|length }} 条命中（最多显示 100 条）。</div>
+        {% else %}
+        <div class="muted">未找到「{{ keyword }}」的上下文。</div>
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

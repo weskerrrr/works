@@ -1,0 +1,86 @@
+{% extends 'heritage/base.html' %}
+
+{% block title %}语料浏览 · 非遗多模态语料库{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="flex-between">
+        <div>
+            <h2>语料浏览</h2>
+            <div class="muted">已发布 {{ total_published }} 条 · 资源 {{ total_assets }} 个 · 支持关键词 / 类别 / 级别 / 地区检索</div>
+        </div>
+        <div>
+            <a class="btn ghost" href="{% url 'heritage:export_csv' %}?{{ querystring }}">导出 CSV</a>
+            <a class="btn" href="{% url 'heritage:export_jsonl' %}?{{ querystring }}">导出 JSONL</a>
+        </div>
+    </div>
+</div>
+
+<form class="card search-form" method="get">
+    <div>
+        <label class="field-label">关键词（含转写/字幕）</label>
+        <input type="text" name="q" value="{{ q }}" placeholder="如：剪纸、昆曲…">
+    </div>
+    <div>
+        <label class="field-label">类别</label>
+        <select name="category">
+            <option value="">全部</option>
+            {% for c in categories %}
+            <option value="{{ c.id }}" {% if selected_category == c.id|stringformat:'s' %}selected{% endif %}>{{ c }} ({{ c.n }})</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div>
+        <label class="field-label">级别</label>
+        <select name="level">
+            <option value="">全部</option>
+            {% for value, label in levels %}
+            <option value="{{ value }}" {% if selected_level == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div>
+        <label class="field-label">地区</label>
+        <input type="text" name="region" value="{{ region }}" placeholder="如：广西">
+    </div>
+    <button class="btn" type="submit">检索</button>
+    <label class="check-row">
+        <input type="checkbox" name="trainable" value="1" {% if trainable %}checked{% endif %}>
+        仅显示/导出「可商用且已授权」的可训练数据
+    </label>
+</form>
+
+<div class="item-grid">
+{% for item in items %}
+    <a class="item-card" href="{% url 'heritage:item_detail' item.pk %}">
+        <div class="flex-between">
+            <h3>{{ item.name }}</h3>
+            <span class="year">{{ item.declare_year|default:'' }}</span>
+        </div>
+        <div style="margin:8px 0;">
+            <span class="badge">{{ item.category }}</span>
+            <span class="badge sage">{{ item.get_level_display }}</span>
+            {% if item.region %}<span class="badge clay">{{ item.region }}</span>{% endif %}
+        </div>
+        <div class="muted" style="flex:1;">{{ item.summary|default:item.description|truncatechars:88 }}</div>
+        <div class="muted" style="margin-top:10px;">{{ item.assets.count }} 个资源</div>
+    </a>
+{% empty %}
+    <div class="card" style="text-align:center;grid-column:1/-1;">
+        <span class="muted">暂无匹配的已发布条目。可在 <a href="/admin/">管理后台</a> 录入并发布数据。</span>
+    </div>
+{% endfor %}
+</div>
+
+{% if page_obj.paginator.num_pages > 1 %}
+<div class="card pager">
+    {% if page_obj.has_previous %}
+    <a class="btn ghost" href="?{{ page_querystring }}&page={{ page_obj.previous_page_number }}">上一页</a>
+    {% endif %}
+    <span class="muted">第 {{ page_obj.number }} / {{ page_obj.paginator.num_pages }} 页（共 {{ page_obj.paginator.count }} 条）</span>
+    {% if page_obj.has_next %}
+    <a class="btn ghost" href="?{{ page_querystring }}&page={{ page_obj.next_page_number }}">下一页</a>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

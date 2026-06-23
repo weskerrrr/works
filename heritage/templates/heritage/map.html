@@ -1,0 +1,239 @@
+{% extends 'heritage/base.html' %}
+
+{% block title %}非遗地理分布 · 非遗多模态语料库{% endblock %}
+
+{% block head_extra %}
+<style>
+    .hero {
+        position: relative; border-radius: 22px; overflow: hidden;
+        background:
+            radial-gradient(1100px 520px at 78% -12%, rgba(120,150,205,.30), transparent 60%),
+            radial-gradient(820px 460px at 6% 112%, rgba(130,178,200,.20), transparent 55%),
+            linear-gradient(165deg, #1b2540 0%, #18203a 55%, #131a30 100%);
+        box-shadow: var(--shadow-lg);
+        border: 1px solid rgba(120, 150, 205, .22);
+        margin-bottom: 22px;
+    }
+    /* 细网格科技底纹 */
+    .hero::before {
+        content: ""; position: absolute; inset: 0; pointer-events: none;
+        background-image:
+            linear-gradient(rgba(150,180,225,.06) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(150,180,225,.06) 1px, transparent 1px);
+        background-size: 38px 38px; mask-image: radial-gradient(circle at 50% 40%, #000 55%, transparent 85%);
+    }
+    #chinaMap { width: 100%; height: 600px; position: relative; z-index: 2; }
+    .hero-head { position: absolute; top: 26px; left: 30px; z-index: 5; pointer-events: none; }
+    .hero-head h1 {
+        font-size: 27px; letter-spacing: 4px; color: #eef4ff; font-weight: 600;
+        text-shadow: 0 0 26px rgba(140,170,225,.45);
+    }
+    .hero-head .en { font-size: 11px; letter-spacing: 3px; color: #93a7d2; margin-top: 5px; }
+    .hero-chips { position: absolute; top: 26px; right: 30px; z-index: 5; display: flex; gap: 12px; }
+    .chip {
+        backdrop-filter: blur(10px); background: rgba(30, 42, 74, .5);
+        border: 1px solid rgba(130, 160, 210, .32); border-radius: 14px;
+        padding: 11px 18px; text-align: center; color: #eef4ff; min-width: 76px;
+    }
+    .chip b {
+        display: block; font-size: 23px; line-height: 1.1; font-variant-numeric: tabular-nums;
+        background: linear-gradient(90deg, #9cc0e6, #c7d8ee);
+        -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .chip span { font-size: 11px; color: #93a7d2; letter-spacing: 1px; }
+    /* HUD 四角 */
+    .hud { position: absolute; width: 26px; height: 26px; z-index: 4; border-color: rgba(150,180,225,.5); }
+    .hud.tl { top: 14px; left: 14px; border-top: 2px solid; border-left: 2px solid; border-radius: 6px 0 0 0; }
+    .hud.tr { top: 14px; right: 14px; border-top: 2px solid; border-right: 2px solid; border-radius: 0 6px 0 0; }
+    .hud.bl { bottom: 14px; left: 14px; border-bottom: 2px solid; border-left: 2px solid; border-radius: 0 0 0 6px; }
+    .hud.br { bottom: 14px; right: 14px; border-bottom: 2px solid; border-right: 2px solid; border-radius: 0 0 6px 0; }
+    .hero-loading {
+        position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+        color: #93a7d2; font-size: 14px; letter-spacing: 3px; z-index: 6;
+    }
+    .hero-foot {
+        position: absolute; left: 30px; bottom: 22px; z-index: 5;
+        color: #7e90ba; font-size: 12px; letter-spacing: .5px;
+    }
+
+    .panels { display: grid; grid-template-columns: 1.3fr 1fr; gap: 22px; }
+    .rank-row { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
+    .rank-no {
+        width: 24px; height: 24px; border-radius: 7px; flex: none;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 12px; color: #fff; background: var(--grad);
+    }
+    .rank-no.dim { background: var(--bg-2); color: var(--muted); }
+    .rank-name { width: 120px; flex: none; font-size: 13.5px; }
+    .rank-track { flex: 1; height: 10px; border-radius: 999px; background: var(--bg-2); overflow: hidden; }
+    .rank-fill { height: 100%; border-radius: 999px; background: var(--grad); transition: width 1s ease; }
+    .rank-val { width: 34px; flex: none; text-align: right; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    #catChart { width: 100%; height: 300px; }
+
+    @media (max-width: 900px) {
+        .panels { grid-template-columns: 1fr; }
+        .hero-chips { position: static; justify-content: flex-start; padding: 0 30px 4px; }
+    }
+    @media (max-width: 640px) {
+        #chinaMap { height: 420px; }
+        .hero-head { left: 18px; top: 18px; }
+        .hero-head h1 { font-size: 21px; letter-spacing: 2px; }
+        .hero-chips { padding: 0 18px 6px; gap: 8px; }
+        .rank-name { width: 84px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero">
+    <span class="hud tl"></span><span class="hud tr"></span>
+    <span class="hud bl"></span><span class="hud br"></span>
+    <div class="hero-head">
+        <h1>非遗地理分布</h1>
+        <div class="en">GEOSPATIAL DISTRIBUTION · INTANGIBLE CULTURAL HERITAGE</div>
+    </div>
+    <div class="hero-chips">
+        <div class="chip"><b>{{ total }}</b><span>非遗条目</span></div>
+        <div class="chip"><b>{{ province_count }}</b><span>覆盖省区</span></div>
+        <div class="chip"><b>{{ total_assets }}</b><span>语料资源</span></div>
+    </div>
+    <div class="hero-loading" id="loading">载入三维地图中…</div>
+    <div id="chinaMap"></div>
+    <div class="hero-foot">镜头自动飞入并定格 · 可拖拽旋转 / 滚轮缩放 / 悬停查看</div>
+</div>
+
+<div class="panels">
+    <div class="card">
+        <div class="flex-between">
+            <h3>省区分布排行 · TOP 10</h3>
+            <a class="muted" href="{% url 'heritage:item_list' %}">查看全部语料 →</a>
+        </div>
+        {% for r in ranking %}
+        <div class="rank-row">
+            <span class="rank-no {% if forloop.counter > 3 %}dim{% endif %}">{{ forloop.counter }}</span>
+            <span class="rank-name">{{ r.name }}</span>
+            <span class="rank-track"><span class="rank-fill" style="width:0" data-w="{% widthratio r.value max_value 100 %}"></span></span>
+            <span class="rank-val">{{ r.value }}</span>
+        </div>
+        {% empty %}
+        <div class="muted">暂无数据。</div>
+        {% endfor %}
+    </div>
+
+    <div class="card">
+        <h3>类别构成 · {{ category_count }} 类</h3>
+        <div id="catChart"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block body_extra %}
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts-gl@2/dist/echarts-gl.min.js"></script>
+<script>
+const mapData = {{ map_data_json|safe }};
+const categoryData = {{ category_json|safe }};
+const maxValue = {{ max_value }};
+const GEO_URL = 'https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json';
+
+// 柔和蓝色科技配色
+const RAMP = ['#2b3a5e', '#3f5f8f', '#5f86b3', '#8fb1d3', '#c4d9ea'];
+const SOFT_PALETTE = ['#5683ac', '#79a2c6', '#a9c6dd', '#84988c', '#b18f84',
+                      '#9fb3c9', '#6f9c84', '#c2b3a0', '#8aa0c4', '#9bb0a5'];
+
+// 省区排行进度条入场动画
+window.addEventListener('load', () => {
+    document.querySelectorAll('.rank-fill').forEach((el, i) => {
+        setTimeout(() => { el.style.width = (el.dataset.w || 0) + '%'; }, 180 + i * 80);
+    });
+});
+
+// —— 类别环形图 ——
+const catChart = echarts.init(document.getElementById('catChart'));
+catChart.setOption({
+    color: SOFT_PALETTE,
+    tooltip: { trigger: 'item', formatter: '{b}<br/>{c} 条（{d}%）' },
+    legend: { type: 'scroll', bottom: 0, textStyle: { color: '#8795a4', fontSize: 11 } },
+    series: [{
+        type: 'pie', radius: ['45%', '72%'], center: ['50%', '44%'],
+        avoidLabelOverlap: true, itemStyle: { borderColor: '#fff', borderWidth: 2, borderRadius: 6 },
+        label: { show: false }, labelLine: { show: false },
+        emphasis: { label: { show: true, fontSize: 13, color: '#33414f', formatter: '{b}\n{c}' } },
+        data: categoryData
+    }]
+});
+
+// —— 3D 地图 ——
+const chart = echarts.init(document.getElementById('chinaMap'));
+const loading = document.getElementById('loading');
+const hasWebGL = !!window.WebGLRenderingContext;
+const tooltip = {
+    trigger: 'item',
+    backgroundColor: 'rgba(20,28,52,.92)',
+    borderColor: 'rgba(130,160,210,.5)',
+    textStyle: { color: '#eef4ff' },
+    formatter: p => `<b style="color:#9cc0e6">${p.name}</b><br/>非遗条目：${p.value || 0}`
+};
+const visualMap = {
+    min: 0, max: maxValue, left: 24, bottom: 28, calculable: true,
+    text: ['密集', '稀疏'], textStyle: { color: '#bcccea' },
+    inRange: { color: RAMP }
+};
+
+fetch(GEO_URL).then(r => r.json()).then(geoJson => {
+    echarts.registerMap('china', geoJson);
+    loading.style.display = 'none';
+
+    if (hasWebGL) {
+        chart.setOption({
+            backgroundColor: 'transparent', tooltip, visualMap,
+            series: [{
+                type: 'map3D', map: 'china', name: '非遗条目数',
+                boxWidth: 100, boxDepth: 78, regionHeight: 3.5,
+                shading: 'lambert',
+                light: {
+                    main: { intensity: 1.25, alpha: 42, beta: 28, shadow: true, shadowQuality: 'high' },
+                    ambient: { intensity: 0.42 }
+                },
+                itemStyle: { color: '#22304f', borderColor: 'rgba(140,170,225,.4)', borderWidth: 0.8 },
+                label: {
+                    show: true, color: '#cddcf2', fontSize: 10,
+                    formatter: p => (p.value ? p.value : '')
+                },
+                emphasis: {
+                    label: { show: true, color: '#fff', fontSize: 13, formatter: p => `${p.name} ${p.value || 0}` },
+                    itemStyle: { color: '#79a2c6' }
+                },
+                viewControl: {
+                    projection: 'perspective', autoRotate: false, damping: 0.85,
+                    distance: 255, alpha: 80, beta: -40,
+                    minDistance: 60, maxDistance: 320,
+                    animation: true, animationDurationUpdate: 2600, animationEasingUpdate: 'cubicInOut'
+                },
+                data: mapData
+            }]
+        });
+        setTimeout(() => {
+            chart.setOption({ series: [{ viewControl: { distance: 130, alpha: 44, beta: 0 } }] });
+        }, 320);
+    } else {
+        document.querySelector('.hero-foot').textContent = '当前环境不支持 WebGL，已回退为二维地图。';
+        chart.setOption({
+            backgroundColor: 'transparent', tooltip, visualMap,
+            series: [{
+                type: 'map', map: 'china', roam: true,
+                itemStyle: { areaColor: '#22304f', borderColor: 'rgba(140,170,225,.4)' },
+                label: { show: false },
+                emphasis: { label: { show: true, color: '#fff' }, itemStyle: { areaColor: '#79a2c6' } },
+                data: mapData
+            }]
+        });
+    }
+}).catch(() => {
+    loading.style.display = 'none';
+    document.querySelector('.hero-foot').textContent = '地图底图加载失败（需联网获取 GeoJSON）。';
+});
+
+window.addEventListener('resize', () => { chart.resize(); catChart.resize(); });
+</script>
+{% endblock %}
