@@ -1,18 +1,10 @@
-# Python
+# Python 字节码（运行时自动生成，无需版本管理）
 __pycache__/
 *.py[cod]
-*.egg-info/
-.eggs/
-dist/
-build/
 
-# Virtual environment
-venv/
-
-# Django
-db.sqlite3
-media/
-*.log
+# 本地密钥（勿提交真实凭据）
+.env
+.env.*
 
 # IDE / OS
 .idea/
@@ -20,10 +12,3 @@ media/
 *.swp
 .DS_Store
 Thumbs.db
-
-# Env / secrets
-.env
-.env.*
-
-# Cloudflare Wrangler cache
-.wrangler/
