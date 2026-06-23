@@ -1,0 +1,19 @@
+name = "ich-corpus"
+main = "src/index.ts"
+compatibility_date = "2024-11-06"
+
+# 提供 Node 兼容（部分 API 需要），并启用 Intl 完整数据用于中文分词
+compatibility_flags = ["nodejs_compat"]
+
+# D1 数据库绑定。
+# 先运行：npx wrangler d1 create ich_corpus
+# 然后把下面的 database_id 替换为命令返回的真实 ID。
+[[d1_databases]]
+binding = "DB"
+database_name = "ich_corpus"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+[vars]
+# 仅用于初始化数据的临时令牌，部署后可改为 Secret：
+# npx wrangler secret put SEED_TOKEN
+SEED_TOKEN = "change-me-seed-token"
