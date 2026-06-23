@@ -52,27 +52,95 @@ curl -H "X-API-Key: <premium-key>" "http://127.0.0.1:8787/api/items?trainable=1"
 
 ## 部署到 Cloudflare
 
+### 一次性准备（首次必做）
+
 ```bash
-# 1. 登录
+cd workers
+npm install
 npx wrangler login
 
-# 2. 创建线上 D1 数据库，把返回的 database_id 填入 wrangler.toml
+# 1. 创建线上 D1，把返回的 database_id 写入 wrangler.toml（替换 REPLACE_WITH_YOUR_D1_DATABASE_ID）
 npx wrangler d1 create ich_corpus
 
-# 3. 初始化线上表结构
+# 2. 初始化线上表结构
 npm run db:init:remote
 
-# 4. 设置 seed 令牌为 Secret（替代 wrangler.toml 里的明文）
+# 3. 设置 seed 令牌（不要用 wrangler.toml 里的默认值）
 npx wrangler secret put SEED_TOKEN
 
-# 5. 部署
+# 4. 首次手动部署
 npm run deploy
 
-# 6. 灌入数据（仅需一次）
-curl -X POST "https://<your-worker>.workers.dev/api/seed?token=<你的SEED_TOKEN>"
+# 5. 灌入演示数据（仅需一次）
+curl -X POST "https://ich-corpus.<你的账号>.workers.dev/api/seed?token=<你的SEED_TOKEN>"
 ```
 
-部署完成后，可在 Cloudflare 控制台为 Worker 绑定自定义域名。
+> **重要**：`wrangler.toml` 里的 `database_id` 必须填真实 ID 并提交到 GitHub，否则 CI 部署会失败。
+
+---
+
+### 方式 A：GitHub Actions 自动部署（推荐）
+
+仓库已包含 `.github/workflows/deploy-workers.yml`：每次推送到 `main` 且 `workers/` 有改动时自动部署。
+
+#### 第 1 步：创建 Cloudflare API Token
+
+1. 打开 [Cloudflare Dashboard → My Profile → API Tokens](https://dash.cloudflare.com/profile/api-tokens)
+2. **Create Token** → 使用模板 **Edit Cloudflare Workers**
+3. 权限需包含：
+   - Account → Workers Scripts → **Edit**
+   - Account → D1 → **Edit**
+   - Account → Workers KV / R2（若后续扩展可一并勾选）
+4. 创建后复制 Token（只显示一次）
+
+#### 第 2 步：获取 Account ID
+
+Cloudflare 控制台右侧边栏，或 **Workers & Pages** 页面 URL 中的 Account ID。
+
+#### 第 3 步：在 GitHub 配置 Secrets
+
+打开 https://github.com/weskerrrr/works/settings/secrets/actions ，添加：
+
+| Secret 名称 | 值 |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | 上一步创建的 Token |
+| `CLOUDFLARE_ACCOUNT_ID` | 你的 Account ID |
+
+#### 第 4 步：推送代码触发部署
+
+```bash
+git push origin main
+```
+
+在 GitHub **Actions** 页查看 `Deploy Cloudflare Workers` 是否成功。成功后访问：
+
+`https://ich-corpus.<你的账号>.workers.dev`
+
+也可在 Actions 页手动 **Run workflow** 触发。
+
+---
+
+### 方式 B：Cloudflare 控制台直连 GitHub
+
+若不想用 GitHub Actions，可在 Cloudflare 侧绑定仓库：
+
+1. [Cloudflare Dashboard](https://dash.cloudflare.com/) → **Workers & Pages** → **Create**
+2. 选择 **Connect to Git** → 授权 GitHub → 选择 `weskerrrr/works`
+3. 配置：
+   - **Project name**：`ich-corpus`
+   - **Root directory**：`workers`
+   - **Build command**：`npm install`
+   - **Deploy command**：`npx wrangler deploy`
+4. 保存并部署
+
+> 若之前 Pages 项目部署失败，请在 **Workers & Pages** 中 **Delete** 旧 Pages 项目，避免与 Worker 混淆。
+
+---
+
+### 部署完成后
+
+- 默认地址：`https://ich-corpus.<account>.workers.dev`
+- 自定义域名：**Workers & Pages** → 你的 Worker → **Settings** → **Domains & Routes** → **Add**
 
 ## 数据管理（替代 Django Admin）
 
